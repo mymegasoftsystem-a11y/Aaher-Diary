@@ -91,10 +91,9 @@ class H(BaseHTTPRequestHandler):
                     w.writerow([r["id"], r["description"], r["amount"], "Yes" if r["checked"] else "No",
                                 time.strftime("%d-%m-%Y %H:%M", time.localtime(r["created"]))])
                     tot += r["amount"]; rec += r["amount"] if r["checked"] else 0
-            w.writerow([]); w.writerow(["", "Total", tot]); w.writerow(["", "Received", rec])
-            w.writerow(["", "Pending", tot - rec]); w.writerow([]); w.writerow(["", "Aaher Diary – Megasoft Bhusawal"])
+            w.writerow([]); w.writerow(["", "Total (कुल)", tot]); w.writerow(["", "Received (मिला)", rec]); w.writerow([]); w.writerow(["", "Aaher Diary – Megasoft Bhusawal"])
             return self.send(200, "﻿" + out.getvalue(), "text/csv; charset=utf-8",
-                             {"Content-Disposition": 'attachment; filename="aaher-diary.csv"'})
+                             {"Content-Disposition": 'attachment; filename="AaherDiary_' + time.strftime("%Y-%m-%d_%H%M") + '.csv"'})
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -193,6 +192,7 @@ button{border:0;border-radius:9px;padding:11px 14px;cursor:pointer}
 .item .a{font-size:18px;font-weight:700;color:#C0392B;white-space:nowrap}
 .item.done .a{color:#1B8A5A}
 .num{color:#999;font-size:12px}
+.ed{background:#F3E6EA;padding:6px 10px;font-size:18px;flex:0 0 auto}
 #login{position:fixed;inset:0;background:#FBF6EF;display:none;align-items:center;justify-content:center;z-index:20}
 #login .card{width:300px;text-align:center}
 #modal{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:10}
@@ -212,8 +212,8 @@ button{border:0;border-radius:9px;padding:11px 14px;cursor:pointer}
 
 <header>
   <h1>📒 आहेर डायरी <span style="float:right;font-size:13px;color:#FFD97A;margin-top:5px">Megasoft Bhusawal</span></h1>
-  <div class="tot" id="tTotal">कुल ₹0</div>
-  <div class="sub"><span>✓ मिला <b id="tRec">₹0</b></span><span>⏳ बाकी <b id="tPen">₹0</b></span><span id="tCount">0 एंट्री</span></div>
+  <div class="tot" id="tTotal">कुल (सभी) ₹0</div>
+  <div class="sub"><span style="font-size:17px">✓ मिला <b id="tRec">₹0</b></span><span id="tCount">0 एंट्री</span></div>
 </header>
 
 <main>
@@ -245,15 +245,14 @@ button{border:0;border-radius:9px;padding:11px 14px;cursor:pointer}
   <input id="search" placeholder="🔍 खोजें" oninput="render()">
   <div class="filters">
     <button data-f="all" class="act">सभी</button>
-    <button data-f="pen">बाकी</button>
     <button data-f="rec">मिला ✓</button>
   </div>
   <div class="tools" style="margin-bottom:8px">
-    <button onclick="location.href='/api/export.csv'">⬇ Excel/CSV</button>
+    <button onclick="location.href='/api/export.csv?t='+Date.now()">⬇ CSV डाउनलोड</button>
     <button onclick="shareWA()">WhatsApp शेयर</button>
   </div>
   <div id="list"></div>
-  <p class="small" style="text-align:center">छूएँ = बदलें • ✓ = पैसा मिला<br><b>Megasoft Bhusawal</b></p>
+  <p class="small" style="text-align:center">✏ = बदलें • ✓ = पैसा मिला<br><b>Megasoft Bhusawal</b></p>
 </main>
 
 <div id="modal"><div class="card">
@@ -327,10 +326,10 @@ $("pin").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
 
 function render(){
   const q=$("search").value.trim().toLowerCase();
-  const list=entries.filter(e=>(filter==="all"||(filter==="rec")===!!e.checked)&&(!q||e.description.toLowerCase().includes(q)));
-  let tot=0,rec=0;list.forEach(e=>{tot+=e.amount;if(e.checked)rec+=e.amount;});
-  $("tTotal").textContent="कुल "+fmt(tot);$("tRec").textContent=fmt(rec);$("tPen").textContent=fmt(tot-rec);
-  $("tCount").textContent=list.length+" एंट्री";
+  const list=entries.filter(e=>(filter==="all"||!!e.checked)&&(!q||e.description.toLowerCase().includes(q)));
+  let tot=0,rec=0,ls=0;entries.forEach(e=>{tot+=e.amount;if(e.checked)rec+=e.amount;});list.forEach(e=>ls+=e.amount);
+  $("tTotal").textContent="कुल (सभी) "+fmt(tot);$("tRec").textContent=fmt(rec);
+  $("tCount").textContent=list.length===entries.length?entries.length+" एंट्री":list.length+" एंट्री • "+fmt(ls);
   $("list").innerHTML="";
   for(const e of list){
     const div=document.createElement("div");div.className="item"+(e.checked?" done":"");
@@ -342,7 +341,8 @@ function render(){
     m.textContent="#"+e.id+" • "+new Date(e.created*1000).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
     d.append(t,m);
     const a=document.createElement("div");a.className="a";a.textContent=fmt(e.amount);
-    div.append(cb,d,a);div.onclick=()=>openModal(e);
+    const ed=document.createElement("button");ed.textContent="✏";ed.className="ed";ed.onclick=ev=>{ev.stopPropagation();openModal(e);};
+    div.append(cb,d,a,ed);div.onclick=()=>openModal(e);
     $("list").append(div);
   }
 }
@@ -408,7 +408,7 @@ $("modal").onclick=e=>{if(e.target.id==="modal")closeModal();};
 function shareWA(){
   let tot=0,rec=0;const lines=entries.slice().reverse().map((e,i)=>{tot+=e.amount;if(e.checked)rec+=e.amount;
     return (i+1)+". "+e.description+" – "+fmt(e.amount)+(e.checked?" ✓":"");});
-  const txt="📒 आहेर डायरी\n\n"+lines.join("\n")+"\n\nकुल: "+fmt(tot)+"\nमिला: "+fmt(rec)+"\nबाकी: "+fmt(tot-rec)+"\n\n— Megasoft Bhusawal";
+  const txt="📒 आहेर डायरी\n\n"+lines.join("\n")+"\n\nकुल: "+fmt(tot)+"\nमिला ✓: "+fmt(rec)+"\n\n— Megasoft Bhusawal";
   location.href="https://wa.me/?text="+encodeURIComponent(txt);
 }
 

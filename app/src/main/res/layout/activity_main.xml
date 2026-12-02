@@ -42,7 +42,7 @@
             android:id="@+id/tvTotal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="कुल: ₹0"
+            android:text="कुल (सभी): ₹0"
             android:textColor="#FFFFFF"
             android:textSize="22sp"
             android:textStyle="bold" />
@@ -57,18 +57,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="मिला: ₹0"
+                android:text="मिला ✓: ₹0"
                 android:textColor="#E8FFF2"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/tvPending"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="बाकी: ₹0"
-                android:textColor="#FFE9B0"
-                android:textSize="14sp" />
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvCount"
@@ -155,11 +147,18 @@
             android:text="हिंदी" />
 
         <Button
+            android:id="@+id/btnCsv"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⬇ CSV" />
+
+        <Button
             android:id="@+id/btnShare"
             style="?android:attr/buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="शेयर" />
+            android:text="WhatsApp" />
     </LinearLayout>
 
     <!-- Search / filter -->
@@ -186,13 +185,6 @@
             android:text="सभी" />
 
         <RadioButton
-            android:id="@+id/rbPending"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="बाकी" />
-
-        <RadioButton
             android:id="@+id/rbChecked"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -214,7 +206,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:paddingTop="4dp"
-        android:text="छूएँ = बदलें • ✓ = पैसा मिला • देर तक दबाएँ = हटाएँ\nMegasoft Bhusawal"
+        android:text="✏ = बदलें • ✓ = पैसा मिला • देर तक दबाएँ = हटाएँ\nMegasoft Bhusawal"
         android:textColor="#888888"
         android:textSize="11sp" />
 </LinearLayout>

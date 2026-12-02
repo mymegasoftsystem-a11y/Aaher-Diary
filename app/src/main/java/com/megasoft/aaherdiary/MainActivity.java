@@ -3,11 +3,16 @@ package com.megasoft.aaherdiary;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.text.Editable;
@@ -27,6 +32,10 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -42,7 +51,7 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
 
     private EditText etDesc, etAmount, etSearch;
-    private TextView tvTotal, tvChecked, tvPending, tvCount, tvHeard;
+    private TextView tvTotal, tvChecked, tvCount, tvHeard;
     private CheckBox cbAutoSave;
     private Button btnLang;
     private RadioGroup rgFilter;
@@ -68,7 +77,6 @@ public class MainActivity extends Activity {
         etSearch = findViewById(R.id.etSearch);
         tvTotal = findViewById(R.id.tvTotal);
         tvChecked = findViewById(R.id.tvChecked);
-        tvPending = findViewById(R.id.tvPending);
         tvCount = findViewById(R.id.tvCount);
         tvHeard = findViewById(R.id.tvHeard);
         cbAutoSave = findViewById(R.id.cbAutoSave);
@@ -91,6 +99,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.btnSpeak).setOnClickListener(v -> startVoice());
         findViewById(R.id.btnSave).setOnClickListener(v -> saveFromForm());
         findViewById(R.id.btnShare).setOnClickListener(v -> shareAll());
+        findViewById(R.id.btnCsv).setOnClickListener(v -> downloadCsv());
 
         btnLang.setOnClickListener(v -> {
             lang = lang.startsWith("hi") ? "mr-IN" : lang.startsWith("mr") ? "en-IN" : "hi-IN";
@@ -231,20 +240,24 @@ public class MainActivity extends Activity {
         int f = rgFilter.getCheckedRadioButtonId();
 
         shown.clear();
-        double total = 0, checked = 0;
+        double total = 0, checked = 0, listSum = 0;
+        int all = 0;
         for (Entry e : db.all()) {
-            if (f == R.id.rbPending && e.checked) continue;
+            all++;
+            total += e.amount;                       // always ALL entries
+            if (e.checked) checked += e.amount;
             if (f == R.id.rbChecked && !e.checked) continue;
             if (!q.isEmpty()
                     && !e.name.toLowerCase(Locale.ROOT).contains(q)) continue;
             shown.add(e);
-            total += e.amount;
-            if (e.checked) checked += e.amount;
+            listSum += e.amount;
         }
-        tvTotal.setText("कुल: ₹" + money.format(total));
-        tvChecked.setText("मिला: ₹" + money.format(checked));
-        tvPending.setText("बाकी: ₹" + money.format(total - checked));
-        tvCount.setText(shown.size() + " एंट्री");
+        tvTotal.setText("कुल (सभी): ₹" + money.format(total));
+        tvChecked.setText("मिला ✓: ₹" + money.format(checked));
+        boolean filtered = shown.size() != all;
+        tvCount.setText(filtered
+                ? shown.size() + " एंट्री • ₹" + money.format(listSum)
+                : all + " एंट्री");
         adapter.notifyDataSetChanged();
     }
 
@@ -288,6 +301,12 @@ public class MainActivity extends Activity {
                 h.amount.setTypeface(Typeface.DEFAULT_BOLD);
                 row.addView(h.amount);
 
+                h.edit = new TextView(MainActivity.this);
+                h.edit.setText("✏");
+                h.edit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+                h.edit.setPadding(dp(14), dp(4), dp(4), dp(4));
+                row.addView(h.edit);
+
                 row.setTag(h);
                 convert = row;
             } else {
@@ -302,6 +321,7 @@ public class MainActivity extends Activity {
                 refresh();
             });
 
+            h.edit.setOnClickListener(v -> showEditDialog(e));
             h.name.setText(e.name);
             h.sub.setText(dateFmt.format(new Date(e.created)));
             h.amount.setText("₹" + money.format(e.amount));
@@ -321,33 +341,84 @@ public class MainActivity extends Activity {
 
     private static final class Holder {
         CheckBox check;
-        TextView name, sub, amount;
+        TextView name, sub, amount, edit;
     }
 
     // ---------------- Share / backup ----------------
 
     private void shareAll() {
         List<Entry> all = db.all();
-        StringBuilder sb = new StringBuilder("Description,Amount,Received,Date\n");
+        StringBuilder sb = new StringBuilder("📒 आहेर डायरी\n\n");
         double total = 0, checked = 0;
-        for (Entry e : all) {
-            sb.append(csv(e.name)).append(',')
+        int n = 1;
+        for (int i = all.size() - 1; i >= 0; i--) {
+            Entry e = all.get(i);
+            sb.append(n++).append(". ").append(e.name).append(" – ₹").append(money.format(e.amount))
+              .append(e.checked ? " ✓" : "").append('\n');
+            total += e.amount;
+            if (e.checked) checked += e.amount;
+        }
+        sb.append("\nकुल: ₹").append(money.format(total));
+        sb.append("\nमिला ✓: ₹").append(money.format(checked));
+        sb.append("\n\n— Megasoft Bhusawal");
+
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_TEXT, sb.toString());
+        startActivity(Intent.createChooser(send, "शेयर करें"));
+    }
+
+    /** Saves a fresh CSV (all entries, latest data) to Downloads and offers to share it. */
+    private void downloadCsv() {
+        List<Entry> all = db.all();
+        StringBuilder sb = new StringBuilder("\uFEFFNo,Description,Amount,Received,Date\n");
+        double total = 0, checked = 0;
+        int n = 1;
+        for (int i = all.size() - 1; i >= 0; i--) {
+            Entry e = all.get(i);
+            sb.append(n++).append(',')
+              .append(csv(e.name)).append(',')
               .append(plain(e.amount)).append(',')
               .append(e.checked ? "Yes" : "No").append(',')
               .append(csv(dateFmt.format(new Date(e.created)))).append('\n');
             total += e.amount;
             if (e.checked) checked += e.amount;
         }
-        sb.append("\nकुल Total,").append(plain(total)).append('\n');
-        sb.append("मिला Received,").append(plain(checked)).append('\n');
-        sb.append("बाकी Pending,").append(plain(total - checked)).append('\n');
-        sb.append("\nआहेर डायरी – Megasoft Bhusawal\n");
+        sb.append("\n,Total (कुल),").append(plain(total)).append('\n');
+        sb.append(",Received (मिला),").append(plain(checked)).append('\n');
+        sb.append("\n,Aaher Diary – Megasoft Bhusawal\n");
 
-        Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_SUBJECT, "Aaher Diary – Megasoft Bhusawal");
-        send.putExtra(Intent.EXTRA_TEXT, sb.toString());
-        startActivity(Intent.createChooser(send, "शेयर करें"));
+        String fileName = "AaherDiary_" + new SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.ENGLISH)
+                .format(new Date()) + ".csv";
+        byte[] bytes = sb.toString().getBytes(StandardCharsets.UTF_8);
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, "text/csv");
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) throw new IllegalStateException("no uri");
+                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    os.write(bytes);
+                }
+                toast("Downloads में सेव: " + fileName);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/csv");
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(send, "CSV शेयर करें"));
+            } else {
+                File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                File f = new File(dir, fileName);
+                try (OutputStream os = new FileOutputStream(f)) {
+                    os.write(bytes);
+                }
+                toast("सेव: " + f.getAbsolutePath());
+            }
+        } catch (Exception ex) {
+            toast("CSV सेव नहीं हुआ: " + ex.getMessage());
+        }
     }
 
     // ---------------- helpers ----------------

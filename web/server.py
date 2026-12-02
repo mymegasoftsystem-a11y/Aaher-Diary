@@ -85,10 +85,9 @@ class H(BaseHTTPRequestHandler):
                     w.writerow([r["id"], r["description"], r["amount"], "Yes" if r["checked"] else "No",
                                 time.strftime("%d-%m-%Y %H:%M", time.localtime(r["created"]))])
                     tot += r["amount"]; rec += r["amount"] if r["checked"] else 0
-            w.writerow([]); w.writerow(["", "Total", tot]); w.writerow(["", "Received", rec])
-            w.writerow(["", "Pending", tot - rec]); w.writerow([]); w.writerow(["", "Aaher Diary – Megasoft Bhusawal"])
+            w.writerow([]); w.writerow(["", "Total (कुल)", tot]); w.writerow(["", "Received (मिला)", rec]); w.writerow([]); w.writerow(["", "Aaher Diary – Megasoft Bhusawal"])
             return self.send(200, "﻿" + out.getvalue(), "text/csv; charset=utf-8",
-                             {"Content-Disposition": 'attachment; filename="aaher-diary.csv"'})
+                             {"Content-Disposition": 'attachment; filename="AaherDiary_' + time.strftime("%Y-%m-%d_%H%M") + '.csv"'})
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
