@@ -341,10 +341,11 @@ public class MainActivity extends Activity {
         sb.append("\nकुल Total,").append(plain(total)).append('\n');
         sb.append("मिला Received,").append(plain(checked)).append('\n');
         sb.append("बाकी Pending,").append(plain(total - checked)).append('\n');
+        sb.append("\nआहेर डायरी – Megasoft Bhusawal\n");
 
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_SUBJECT, "Aaher Diary");
+        send.putExtra(Intent.EXTRA_SUBJECT, "Aaher Diary – Megasoft Bhusawal");
         send.putExtra(Intent.EXTRA_TEXT, sb.toString());
         startActivity(Intent.createChooser(send, "शेयर करें"));
     }
