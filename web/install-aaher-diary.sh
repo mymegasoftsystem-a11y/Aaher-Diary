@@ -92,7 +92,7 @@ class H(BaseHTTPRequestHandler):
                                 time.strftime("%d-%m-%Y %H:%M", time.localtime(r["created"]))])
                     tot += r["amount"]; rec += r["amount"] if r["checked"] else 0
             w.writerow([]); w.writerow(["", "Total", tot]); w.writerow(["", "Received", rec])
-            w.writerow(["", "Pending", tot - rec])
+            w.writerow(["", "Pending", tot - rec]); w.writerow([]); w.writerow(["", "Aaher Diary – Megasoft Bhusawal"])
             return self.send(200, "﻿" + out.getvalue(), "text/csv; charset=utf-8",
                              {"Content-Disposition": 'attachment; filename="aaher-diary.csv"'})
         self.send(404, {"error": "not found"})
@@ -158,7 +158,7 @@ cat > $APP/index.html <<'AAHER_EOF'
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#8B1E3F">
-<title>आहेर डायरी</title>
+<title>आहेर डायरी – Megasoft Bhusawal</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,"Noto Sans Devanagari",sans-serif;background:#FBF6EF;color:#222}
@@ -204,14 +204,14 @@ button{border:0;border-radius:9px;padding:11px 14px;cursor:pointer}
 <body>
 
 <div id="login"><div class="card">
-  <h2>आहेर डायरी</h2>
+  <h2>आहेर डायरी</h2><div class="small" style="margin-bottom:8px">Megasoft Bhusawal</div>
   <input id="pin" type="password" inputmode="numeric" placeholder="PIN">
   <button class="go" style="width:100%;margin-top:6px" onclick="login()">खोलें</button>
   <div id="lerr" class="small" style="color:#C0392B;margin-top:6px"></div>
 </div></div>
 
 <header>
-  <h1>📒 आहेर डायरी</h1>
+  <h1>📒 आहेर डायरी <span style="float:right;font-size:13px;color:#FFD97A;margin-top:5px">Megasoft Bhusawal</span></h1>
   <div class="tot" id="tTotal">कुल ₹0</div>
   <div class="sub"><span>✓ मिला <b id="tRec">₹0</b></span><span>⏳ बाकी <b id="tPen">₹0</b></span><span id="tCount">0 एंट्री</span></div>
 </header>
@@ -253,7 +253,7 @@ button{border:0;border-radius:9px;padding:11px 14px;cursor:pointer}
     <button onclick="shareWA()">WhatsApp शेयर</button>
   </div>
   <div id="list"></div>
-  <p class="small" style="text-align:center">छूएँ = बदलें • ✓ = पैसा मिला</p>
+  <p class="small" style="text-align:center">छूएँ = बदलें • ✓ = पैसा मिला<br><b>Megasoft Bhusawal</b></p>
 </main>
 
 <div id="modal"><div class="card">
@@ -408,7 +408,7 @@ $("modal").onclick=e=>{if(e.target.id==="modal")closeModal();};
 function shareWA(){
   let tot=0,rec=0;const lines=entries.slice().reverse().map((e,i)=>{tot+=e.amount;if(e.checked)rec+=e.amount;
     return (i+1)+". "+e.description+" – "+fmt(e.amount)+(e.checked?" ✓":"");});
-  const txt="📒 आहेर डायरी\n\n"+lines.join("\n")+"\n\nकुल: "+fmt(tot)+"\nमिला: "+fmt(rec)+"\nबाकी: "+fmt(tot-rec);
+  const txt="📒 आहेर डायरी\n\n"+lines.join("\n")+"\n\nकुल: "+fmt(tot)+"\nमिला: "+fmt(rec)+"\nबाकी: "+fmt(tot-rec)+"\n\n— Megasoft Bhusawal";
   location.href="https://wa.me/?text="+encodeURIComponent(txt);
 }
 
