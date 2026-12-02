@@ -1,17 +1,7 @@
 # 📒 आहेर डायरी (Aaher Diary)
 **Megasoft Bhusawal**
 
+## APK डाउनलोड (सीधा लिंक)
+https://github.com/mymegasoftsystem-a11y/Aaher-Diary/releases/latest/download/AaherDiary.apk
+
 बोलें: विवरण + रकम → अपने-आप सेव → कुल अपने-आप जुड़ता है → पैसा मिला तो ✓
-
-## Android APK
-GitHub → **Actions** टैब → आख़िरी हरा ✅ run → नीचे **AaherDiary-apk** डाउनलोड → unzip → `app-debug.apk` इंस्टॉल करें।
-
-## कैसे बोलें
-- `राम पाटील पुणे 501`
-- `सुरेश जाधव सातारा अडीच हजार` → 2500
-- `गणेश दीड हजार रुपये` → 1500
-- आख़िरी संख्या = रकम, बाकी सब = विवरण
-- भाषा बटन: हिंदी → मराठी → English
-
-## Web version (server)
-`web/` फ़ोल्डर – `install-aaher-diary.sh` सर्वर पर चलाएँ, पोर्ट 5002।

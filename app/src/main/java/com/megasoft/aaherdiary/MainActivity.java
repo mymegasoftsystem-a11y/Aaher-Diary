@@ -402,12 +402,33 @@ public class MainActivity extends Activity {
                 try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                     os.write(bytes);
                 }
-                toast("Downloads में सेव: " + fileName);
-                Intent send = new Intent(Intent.ACTION_SEND);
-                send.setType("text/csv");
-                send.putExtra(Intent.EXTRA_STREAM, uri);
-                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivity(Intent.createChooser(send, "CSV शेयर करें"));
+                final Uri saved = uri;
+                new AlertDialog.Builder(this)
+                        .setTitle("✅ CSV सेव हुआ")
+                        .setMessage("फ़ाइल: " + fileName + "\n\nजगह: Files ऐप → Downloads\n\n"
+                                + all.size() + " एंट्री\nकुल: ₹" + money.format(total)
+                                + "\nमिला ✓: ₹" + money.format(checked))
+                        .setPositiveButton("शेयर", (d, w) -> {
+                            Intent send = new Intent(Intent.ACTION_SEND);
+                            send.setType("text/csv");
+                            send.putExtra(Intent.EXTRA_STREAM, saved);
+                            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(Intent.createChooser(send, "CSV शेयर करें"));
+                        })
+                        .setNeutralButton("खोलें", (d, w) -> {
+                            Intent view = new Intent(Intent.ACTION_VIEW);
+                            view.setDataAndType(saved, "text/csv");
+                            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            try {
+                                startActivity(view);
+                            } catch (ActivityNotFoundException ex) {
+                                view.setDataAndType(saved, "text/plain");
+                                try { startActivity(view); }
+                                catch (ActivityNotFoundException ex2) { toast("CSV खोलने वाला ऐप नहीं मिला – Excel/Sheets इंस्टॉल करें"); }
+                            }
+                        })
+                        .setNegativeButton("ठीक", null)
+                        .show();
             } else {
                 File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
                 File f = new File(dir, fileName);

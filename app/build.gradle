@@ -10,14 +10,27 @@ android {
         applicationId 'com.megasoft.aaherdiary'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger() + 10)
+        versionName "1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+
+    // Same key every build -> new APK installs over the old app, data is kept
+    signingConfigs {
+        fixed {
+            storeFile file('aaher.keystore')
+            storePassword 'aaher123'
+            keyAlias 'aaher'
+            keyPassword 'aaher123'
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig signingConfigs.fixed
+        }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.fixed
         }
     }
 
